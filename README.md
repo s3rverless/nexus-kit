@@ -72,24 +72,37 @@ It's your data. Plugin updates and uninstalls never touch it.
 
 ## What the plugin runs on your machine
 
-Three hooks, all local. Nothing is sent anywhere.
+Everything runs locally. The plugin makes no network requests and sends nothing anywhere.
 
 | Hook | When | What |
 |---|---|---|
-| SessionStart | every session start | Prints the Nexus protocol and `NEXUS.md` (first 4,000 characters) into Claude's context |
-| PreCompact | before context compaction | Reminds Claude to checkpoint first |
-| PostToolUse | after Write/Edit | If the file is under `~/nexus/projects` or `~/nexus/learning`, appends one line to `~/nexus/.sessions.log` (gitignored) |
+| SessionStart | every session start | Prints the Nexus protocol and `NEXUS.md` (first 4,000 characters) into Claude's context (`scripts/session-start.sh`) |
+| PreCompact | before context compaction | Reminds Claude to checkpoint first (`scripts/pre-compact.sh`) |
+| PostToolUse | after Write/Edit | If the file is under `~/nexus/projects` or `~/nexus/learning`, appends one line (time, session id, project) to `~/nexus/.sessions.log`, which is gitignored (`scripts/session-log.py`) |
+
+The skills read and write markdown files in `~/nexus` and run `git` there. Each change is
+one local commit, and nothing is pushed. `/nexus:onboard` creates `~/nexus` from the
+plugin's `workspace/` folder (`scripts/init-workspace.sh`) and never overwrites an
+existing one.
 
 The dashboard (`/nexus:dashboard`) is a small Python server with no dependencies. It
 binds to `127.0.0.1` only and refuses requests from other web pages.
+
+## Privacy
+
+Nexus stores what you tell it (your profile in `USER.md`, project notes, journal entries)
+as plain files in `~/nexus` on your own machine. Nothing is uploaded, synced or shared
+by the plugin. The files stay until you delete them. They're also in Claude's context
+during your sessions, the same as anything else you type.
 
 ## Repo layout
 
 ```text
 .claude-plugin/plugin.json       plugin manifest
 .claude-plugin/marketplace.json  makes this repo its own one-plugin marketplace
+.claude-plugin/icon.png          listing icon
 hooks/hooks.json                 the three hooks above
-scripts/                         session-start.sh, session-log.py, init-workspace.sh
+scripts/                         session-start.sh, pre-compact.sh, session-log.py, init-workspace.sh
 skills/<command>/SKILL.md        one skill per /nexus:<command>
 workspace/                       skeleton that /nexus:onboard copies to ~/nexus
 dashboard/                       local web UI (see dashboard/README.md)
@@ -107,3 +120,7 @@ Check its structure with `claude plugin validate /path/to/nexus-kit`.
 
 Uninstalling removes the hooks and commands. `~/nexus` stays. Delete it yourself if
 you want it gone.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -2,7 +2,7 @@
 # SessionStart hook: give Claude the Nexus protocol plus the NEXUS.md dashboard.
 # Plain stdout from a SessionStart hook is added to the session's context.
 NEXUS="${NEXUS_ROOT:-$HOME/nexus}"
-ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$(dirname "$0")")" && pwd)}"
 
 if [ ! -f "$NEXUS/NEXUS.md" ]; then
   cat <<EOF

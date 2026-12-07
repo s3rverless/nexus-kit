@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Context is about to compact: if Nexus project work happened this session and is not yet checkpointed, run /nexus:checkpoint first (TRAJECTORY.md entry + Current state, TODO.md, NEXUS.md row, git commit).'"
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/pre-compact.sh\""
           }
         ]
       }
