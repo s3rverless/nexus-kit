@@ -1,0 +1,36 @@
+{
+  "description": "Nexus: load the protocol and dashboard at session start, remind to checkpoint before compaction, log which session touched which project.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.sh\""
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Context is about to compact: if Nexus project work happened this session and is not yet checkpointed, run /nexus:checkpoint first (TRAJECTORY.md entry + Current state, TODO.md, NEXUS.md row, git commit).'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/session-log.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

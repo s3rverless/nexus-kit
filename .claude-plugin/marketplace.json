@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "nexus-kit",
+  "description": "Nexus: persistent, git-tracked project memory for Claude Code.",
+  "owner": {
+    "name": "s3rverless",
+    "url": "https://github.com/s3rverless"
+  },
+  "plugins": [
+    {
+      "name": "nexus",
+      "description": "Persistent memory for Claude Code: a git-tracked ~/nexus folder of markdown about you and your projects, loaded at every session start and updated as you work.",
+      "source": "./",
+      "category": "productivity",
+      "homepage": "https://github.com/s3rverless/nexus-kit"
+    }
+  ]
+}

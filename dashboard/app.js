@@ -321,7 +321,7 @@ function viewDashboard() {
       '<div class="date">' + esc(c.date) + '</div>' +
       '<div><div class="goal">' + esc(c.goal) + '</div><div class="slug">' + esc(c.slug) + '</div></div></div>';
   }).join('');
-  if (!recent) recent = '<div class="empty" style="padding:2px 0">No checkpoints yet. Finish a session with <code>/nexus checkpoint</code>.</div>';
+  if (!recent) recent = '<div class="empty" style="padding:2px 0">No checkpoints yet. Finish a session with <code>/nexus:checkpoint</code>.</div>';
 
   var days = d.journal || [];
   var todayDay = null;
@@ -331,7 +331,7 @@ function viewDashboard() {
     : 'No entry yet today.';
 
   var stats = '<div class="stats">' +
-    stat(d.context.routerPath, String(d.context.routerLines), 'lines · router', d.context.routerLines > 0) +
+    stat(d.context.routerPath, String(d.context.routerLines), 'lines · startup hook', d.context.routerLines > 0) +
     stat('NEXUS.md', String(d.nexus.lines), 'lines · index · cap ' + d.caps.nexus, true) +
     stat('project files', 'on demand', 'read when engaged', false) +
     '</div>';
@@ -729,7 +729,7 @@ function viewJournal() {
         '<textarea id="journal-draft" class="ta" rows="3" placeholder="Append to ' +
           (day.date === d.today ? 'today\'s' : day.date) + ' entry…" data-model="journal">' + esc(S.drafts.journal) + '</textarea>' +
         '<div class="row"><button class="btn accent" data-act="journal-append"><i class="ph ph-plus"></i>Append</button>' +
-        '<div class="hint">/nexus journal &lt;text&gt; · timestamps at ' + esc(d.now) + '</div></div>' +
+        '<div class="hint">/nexus:journal &lt;text&gt; · timestamps at ' + esc(d.now) + '</div></div>' +
       '</div>' +
     '</div></div>';
 }
@@ -846,37 +846,37 @@ function paletteCommands() {
 
   if (newMatch) {
     cmds.push({
-      label: '/nexus new ' + newMatch[1],
+      label: '/nexus:new ' + newMatch[1],
       hint: 'Scaffold projects/' + slugify(newMatch[1]) + '/ from templates/, add a NEXUS.md row, commit',
       icon: 'ph ph-folder-plus', run: function () { closePalette(); mutate('new', { name: newMatch[1] }); }
     });
   }
   if (learnMatch) {
     cmds.push({
-      label: '/nexus learn ' + learnMatch[1],
+      label: '/nexus:learn ' + learnMatch[1],
       hint: 'Scaffold learning/' + slugify(learnMatch[1]) + '/ with the project file set',
       icon: 'ph ph-graduation-cap', run: function () { closePalette(); mutate('learn', { topic: learnMatch[1] }); }
     });
   }
 
   cmds = cmds.concat([
-    { label: '/nexus checkpoint', hint: 'Append a trajectory entry, rewrite Current state, update NEXUS.md, commit',
+    { label: '/nexus:checkpoint', hint: 'Append a trajectory entry, rewrite Current state, update NEXUS.md, commit',
       icon: 'ph ph-bookmark-simple', run: function () { closePalette(); openCheckpoint(); } },
-    { label: '/nexus status', hint: 'Render the NEXUS.md dashboard',
+    { label: '/nexus:status', hint: 'Render the NEXUS.md dashboard',
       icon: 'ph ph-squares-four', run: function () { go('dashboard'); } }
   ]);
   if (p) {
-    cmds.push({ label: '/nexus status ' + p.slug, hint: 'Current state + open tasks for the active project',
+    cmds.push({ label: '/nexus:status ' + p.slug, hint: 'Current state + open tasks for the active project',
       icon: 'ph ph-file-text', run: function () { openEntity(p.kind, p.slug, 'trajectory'); } });
   }
-  cmds.push({ label: '/nexus journal', hint: 'Append to journal/' + d.today + '.md',
+  cmds.push({ label: '/nexus:journal', hint: 'Append to journal/' + d.today + '.md',
     icon: 'ph ph-notebook', run: function () { go('journal'); } });
-  cmds.push({ label: '/nexus new <name>', hint: 'Type a name after "new" to scaffold a project',
+  cmds.push({ label: '/nexus:new <name>', hint: 'Type a name after "new" to scaffold a project',
     icon: 'ph ph-folder-plus', run: function () { S.q = 'new '; render(); focusPalette(); } });
-  cmds.push({ label: '/nexus learn <topic>', hint: 'Scaffold a learning track',
+  cmds.push({ label: '/nexus:learn <topic>', hint: 'Scaffold a learning track',
     icon: 'ph ph-graduation-cap', run: function () { S.q = 'learn '; render(); focusPalette(); } });
   if (p && p.kind === 'project') {
-    cmds.push({ label: '/nexus archive ' + p.slug, hint: 'Move to archive/, drop from the active table',
+    cmds.push({ label: '/nexus:archive ' + p.slug, hint: 'Move to archive/, drop from the active table',
       icon: 'ph ph-archive', run: function () { closePalette(); archiveActive(p); } });
   }
   everything().forEach(function (x) {
@@ -933,7 +933,7 @@ function checkpointModal() {
       'data-model="checkpoint" data-field="' + key + '">' + esc(c[key]) + '</textarea></div>';
   }
   return '<div class="overlay" data-act="checkpoint-close"><div class="palette modal" data-act="stop">' +
-    '<div class="bar"><span class="pfx">/nexus checkpoint</span>' +
+    '<div class="bar"><span class="pfx">/nexus:checkpoint</span>' +
     '<span style="flex:1;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:rgba(233,233,237,0.5)">' +
     esc((c.kind === 'learning' ? 'learning/' : 'projects/') + c.slug) + '</span>' +
     '<span class="esc">esc</span></div>' +

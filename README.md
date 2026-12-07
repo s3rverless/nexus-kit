@@ -1,19 +1,61 @@
-# Nexus kit
+# Nexus — persistent memory for Claude Code
 
-Nexus gives Claude Code a memory that carries over between sessions. It's a small
-git-tracked folder, `~/nexus`, holding markdown files about you and your projects.
-Claude reads it at the start of every session and updates it as you work, so you
-never have to re-explain where things stand.
+Nexus is a Claude Code plugin that gives Claude a memory that carries over between
+sessions. It keeps a small git-tracked folder, `~/nexus`, of markdown about you and
+your projects. Claude reads it at the start of every session and updates it as you
+work, so you never have to re-explain where things stand.
 
 Nexus holds context, never code. Your code stays wherever it lives, and each project's
 Nexus folder records that path.
 
-## What's inside
+## Install
+
+In Claude Code:
+
+```text
+/plugin marketplace add s3rverless/nexus-kit
+/plugin install nexus@nexus-kit
+```
+
+Start a new session, then run:
+
+```text
+/nexus:onboard
+```
+
+Onboarding creates `~/nexus` (as a git repo) and asks you a few questions to fill in
+your profile and working rules.
+
+Requirements: macOS or Linux, `git`, `python3`.
+
+## Day to day
+
+You mostly don't need commands. Just work:
+
+- **Start something:** describe it ("I want to build X"). Claude scaffolds `projects/x/`.
+- **Pick it back up:** "where are we on X?" Claude reads its current state and TODO and resumes.
+- **Save progress:** Claude checkpoints on its own at milestones, decisions and when you wrap up.
+
+| Command | What it does |
+|---|---|
+| `/nexus:onboard` | Create `~/nexus` and fill in your profile and rules |
+| `/nexus:status [name]` | Summarize the dashboard, or one project |
+| `/nexus:new <name>` | Scaffold a project |
+| `/nexus:learn <topic>` | Scaffold a learning track |
+| `/nexus:checkpoint` | Save this session's progress (log entry, current state, TODO, dashboard row) |
+| `/nexus:journal [text]` | Add a timestamped journal entry |
+| `/nexus:archive <name>` | Move a finished project to `archive/` |
+| `/nexus:dashboard` | Start the local web dashboard at http://127.0.0.1:4680 |
+
+Every change is a git commit in `~/nexus`, so you get the full history and can undo
+anything.
+
+## What's in `~/nexus`
 
 ```text
 ~/nexus/
 ├── NEXUS.md        dashboard: one line per active project / learning track
-├── USER.md         who you are and how you work (Claude fills this in with you)
+├── USER.md         who you are and how you work
 ├── RULES.md        standing rules for how Claude operates
 ├── projects/<slug>/
 │   ├── CLAUDE.md       brief: what it is, where the code lives, constraints
@@ -23,57 +65,45 @@ Nexus folder records that path.
 ├── learning/<slug>/  same shape, for things you're learning
 ├── journal/          dated free-form entries
 ├── archive/          finished projects
-├── templates/        starter files for new projects
-└── dashboard/        optional local web UI (Python stdlib, no install)
+└── templates/        starter files for new projects (edit them to taste)
 ```
 
-Plus, in `~/.claude/`:
+It's your data. Plugin updates and uninstalls never touch it.
 
-- `skills/nexus/SKILL.md`: the protocol (`/nexus onboard | new | status | checkpoint | journal | learn | archive`)
-- a short Nexus section in `CLAUDE.md` telling every session to read Nexus first
-- three hooks in `settings.json`:
-  - **SessionStart** shows `NEXUS.md` to Claude at the start of each session
-  - **PreCompact** reminds Claude to checkpoint before its context gets compacted
-  - **PostToolUse** logs which session touched which project (`.sessions.log`, gitignored)
+## What the plugin runs on your machine
 
-## Install
+Three hooks, all local. Nothing is sent anywhere.
 
-Requires macOS or Linux, Claude Code, `git` and `python3`.
+| Hook | When | What |
+|---|---|---|
+| SessionStart | every session start | Prints the Nexus protocol and `NEXUS.md` (first 4,000 characters) into Claude's context |
+| PreCompact | before context compaction | Reminds Claude to checkpoint first |
+| PostToolUse | after Write/Edit | If the file is under `~/nexus/projects` or `~/nexus/learning`, appends one line to `~/nexus/.sessions.log` (gitignored) |
 
-```sh
-git clone https://github.com/s3rverless/nexus-kit.git
-cd nexus-kit
-bash install.sh
+The dashboard (`/nexus:dashboard`) is a small Python server with no dependencies. It
+binds to `127.0.0.1` only and refuses requests from other web pages.
+
+## Repo layout
+
+```text
+.claude-plugin/plugin.json       plugin manifest
+.claude-plugin/marketplace.json  makes this repo its own one-plugin marketplace
+hooks/hooks.json                 the three hooks above
+scripts/                         session-start.sh, session-log.py, init-workspace.sh
+skills/<command>/SKILL.md        one skill per /nexus:<command>
+workspace/                       skeleton that /nexus:onboard copies to ~/nexus
+dashboard/                       local web UI (see dashboard/README.md)
 ```
 
-(Or download the ZIP from GitHub, unzip it, and run `bash install.sh` inside.)
+Test a local checkout without installing it: `claude --plugin-dir /path/to/nexus-kit`.
+Check its structure with `claude plugin validate /path/to/nexus-kit`.
 
-The installer won't break an existing setup:
+## Update and uninstall
 
-- If `~/nexus` already exists, it's left alone.
-- An existing `~/.claude/CLAUDE.md` gets the Nexus section appended (once), and is backed up first.
-- `settings.json` is backed up, and only the missing hooks are added. Your other settings stay as they are.
-- An existing nexus skill is backed up before being replaced.
-
-## First session
-
-```sh
-claude
+```text
+/plugin update nexus@nexus-kit
+/plugin uninstall nexus@nexus-kit
 ```
 
-Then type `/nexus onboard`. Claude asks a few questions, fills in `USER.md`, and
-goes over `RULES.md` with you. After that, just work normally:
-
-- **Start something:** describe it ("I want to build X"). Claude scaffolds `projects/x/`.
-- **Pick it back up:** "where are we on X?" Claude reads Current state + TODO and resumes.
-- **Save progress:** happens automatically at milestones and decisions, or run `/nexus checkpoint`.
-- **See everything:** `/nexus status`, or `python3 ~/nexus/dashboard/serve.py` → http://127.0.0.1:4680
-
-Every change is a git commit in `~/nexus`, so you get the whole history and can
-undo anything.
-
-## Uninstall
-
-Delete `~/nexus` and `~/.claude/skills/nexus/`, remove the Nexus section (between the
-`nexus-kit` markers) from `~/.claude/CLAUDE.md`, and remove the three hooks from
-`~/.claude/settings.json`. Or restore the `.bak-*` files the installer made.
+Uninstalling removes the hooks and commands. `~/nexus` stays. Delete it yourself if
+you want it gone.

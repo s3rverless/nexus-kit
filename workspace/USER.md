@@ -1,7 +1,7 @@
 # USER.md — <your name>
 
 _Who you are and how you work. Keep under ~60 lines; update when facts change.
-Run `/nexus onboard` in your first session and Claude will interview you to fill this in._
+Run `/nexus:onboard` in your first session and Claude will interview you to fill this in._
 
 ## Basics
 - Name, machine/OS, shell, timezone

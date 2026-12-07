@@ -3,10 +3,10 @@
 
 Python 3 standard library only (targets the macOS system python, 3.9).
 
-    python3 ~/nexus/dashboard/serve.py     ->  http://127.0.0.1:4680
+    /nexus:dashboard   (or: python3 <plugin>/dashboard/serve.py)  ->  http://127.0.0.1:4680
 
 Every write goes through the same file formats and git commit conventions as the
-`nexus` skill (~/.claude/skills/nexus/SKILL.md), so Claude Code sessions and this
+nexus plugin's skills (skills/*/SKILL.md), so Claude Code sessions and this
 dashboard stay interoperable.
 
 Environment:
@@ -852,6 +852,8 @@ def load_journal():
 
 
 def wiring_state():
+    """How Nexus is wired into Claude Code: the nexus plugin, its hooks and skills.
+    The dashboard ships inside the plugin, so HERE.parent is the plugin root."""
     rows = []
 
     def add(path, note, ok, partial=False):
@@ -861,62 +863,53 @@ def wiring_state():
             "ok": bool(ok), "partial": bool(partial),
         })
 
-    router = CLAUDE_DIR / "CLAUDE.md"
-    rtext = read(router)
-    add("~/.claude/CLAUDE.md",
-        ("Global router — %d lines. Read protocol, write protocol, RULES.md pointer."
-         % nlines(rtext)) if rtext else "Global router not found — sessions will not auto-load Nexus.",
-        bool(rtext.strip()))
-
-    skill = CLAUDE_DIR / "skills" / "nexus" / "SKILL.md"
-    stext = read(skill)
-    subs = len(re.findall(r"^##\s+\w", stext, re.M))
-    add("~/.claude/skills/nexus/SKILL.md",
-        ("Subcommand protocol — %d sections, entry format, compaction rules." % subs)
-        if stext else "nexus skill not installed.",
-        bool(stext.strip()))
-
-    settings = {}
+    plugin_root = HERE.parent
+    manifest = {}
     try:
-        settings = json.loads(read(CLAUDE_DIR / "settings.json") or "{}")
+        manifest = json.loads(read(plugin_root / ".claude-plugin" / "plugin.json") or "{}")
     except Exception:
-        settings = {}
-    hooks = settings.get("hooks") or {}
-
-    def hook_blob(name):
-        try:
-            return json.dumps(hooks.get(name) or [])
-        except Exception:
-            return ""
-
-    ss = hook_blob("SessionStart")
-    add("settings.json · SessionStart",
-        "Loads NEXUS.md into every session." if "NEXUS.md" in ss
-        else ("Hook present but does not mention NEXUS.md." if ss.strip() not in ("", "[]")
-              else "Not configured — sessions start without the index."),
-        "NEXUS.md" in ss, partial=bool(ss.strip() not in ("", "[]")))
-
-    pc = hook_blob("PreCompact")
-    add("settings.json · PreCompact",
-        "Injects the checkpoint reminder before context compacts." if pc.strip() not in ("", "[]")
-        else "Not configured — no reminder before compaction.",
-        False if pc.strip() in ("", "[]") else "checkpoint" in pc.lower(),
-        partial=bool(pc.strip() not in ("", "[]")))
-
-    mem_hit = False
-    mem_path = "auto-memory pointer"
+        manifest = {}
+    installed = None
     try:
-        for p in (CLAUDE_DIR / "projects").glob("*/memory/*.md"):
-            if "nexus" in read(p).lower():
-                mem_hit = True
-                mem_path = "~/" + str(p.relative_to(Path.home()))
+        reg = json.loads(read(CLAUDE_DIR / "plugins" / "installed_plugins.json") or "{}")
+        for key, entries in (reg.get("plugins") or {}).items():
+            if key.split("@")[0] == "nexus" and entries:
+                installed = (key, entries[0])
                 break
     except Exception:
-        pass
-    add(mem_path,
-        "Memory entry points at Nexus so the habit sticks." if mem_hit
-        else "No memory entry mentions Nexus yet.",
-        mem_hit)
+        installed = None
+    if installed:
+        key, entry = installed
+        add("plugin · " + key,
+            "Installed (%s scope), version %s." % (entry.get("scope", "?"),
+                                                  manifest.get("version") or entry.get("version", "?")),
+            True)
+    else:
+        add("plugin · nexus",
+            "Not found in Claude Code's installed plugins. Running from a local copy?",
+            False, partial=bool(manifest))
+
+    hooks = {}
+    try:
+        hooks = (json.loads(read(plugin_root / "hooks" / "hooks.json") or "{}").get("hooks") or {})
+    except Exception:
+        hooks = {}
+    for event, note in (
+            ("SessionStart", "Loads the Nexus protocol and NEXUS.md into every session."),
+            ("PreCompact", "Reminds Claude to checkpoint before context compacts."),
+            ("PostToolUse", "Logs which session touched which project (.sessions.log).")):
+        add("hook · " + event, note if hooks.get(event) else "Missing from hooks/hooks.json.",
+            bool(hooks.get(event)))
+
+    skills = sorted(p.parent.name for p in (plugin_root / "skills").glob("*/SKILL.md"))
+    add("skills",
+        ("/nexus:" + ", /nexus:".join(skills)) if skills else "No skills found in the plugin.",
+        bool(skills))
+
+    add("~/nexus · git",
+        "Workspace is a git repo: every change is a commit you can undo." if (ROOT / ".git").exists()
+        else "Workspace isn't a git repo — run /nexus:onboard or git init it.",
+        (ROOT / ".git").exists())
     return rows
 
 
@@ -971,7 +964,7 @@ def build_state():
 
     user_raw = read(ROOT / "USER.md")
     rules_raw = read(ROOT / "RULES.md")
-    router_raw = read(CLAUDE_DIR / "CLAUDE.md")
+    router_raw = read(HERE.parent / "scripts" / "session-start.sh")
 
     return {
         "root": str(ROOT),
@@ -991,7 +984,7 @@ def build_state():
                  "trajectory": TRAJECTORY_CAP, "user": USER_CAP},
         "context": {
             "routerLines": nlines(router_raw),
-            "routerPath": "~/.claude/CLAUDE.md",
+            "routerPath": "scripts/session-start.sh",
             "nexusLines": nlines(nexus_raw),
         },
         "warnings": warnings,
