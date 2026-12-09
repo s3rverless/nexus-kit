@@ -1,0 +1,4 @@
+/* Inter (latin, 400/500/600) from @fontsource/inter 5.1.0, SIL OFL 1.1 — bundled so the dashboard makes no external requests. */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("/vendor/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("/vendor/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url("/vendor/inter-latin-600-normal.woff2") format("woff2"); }

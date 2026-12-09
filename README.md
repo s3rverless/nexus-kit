@@ -92,8 +92,30 @@ binds to `127.0.0.1` only and refuses requests from other web pages.
 
 Nexus stores what you tell it (your profile in `USER.md`, project notes, journal entries)
 as plain files in `~/nexus` on your own machine. Nothing is uploaded, synced or shared
-by the plugin. The files stay until you delete them. They're also in Claude's context
-during your sessions, the same as anything else you type.
+by the plugin, and the files stay until you delete them. The dashboard's fonts and icons
+are bundled, so opening it doesn't contact any outside server either.
+
+The plugin never calls a model itself. Its notes go to whatever model runs your Claude
+Code session, the same as anything else you type: Anthropic's API in a normal session,
+or nothing beyond your machine if Claude Code runs on a local model.
+
+## Fully local: run it on a local model
+
+To keep your notes on your machine entirely, install Nexus only in a Claude Code profile
+that runs on a local model. For example, a launcher that points Claude Code at
+[Ollama](https://ollama.com) (`ANTHROPIC_BASE_URL=http://127.0.0.1:11434`) and uses its
+own profile (`CLAUDE_CONFIG_DIR`). Install from a local checkout so it works offline:
+
+```sh
+git clone https://github.com/s3rverless/nexus-kit.git ~/nexus-kit
+CLAUDE_CONFIG_DIR=~/.claude-local claude plugin marketplace add ~/nexus-kit
+CLAUDE_CONFIG_DIR=~/.claude-local claude plugin install nexus@nexus-kit
+```
+
+Then leave it uninstalled or disabled in your normal profile
+(`claude plugin disable nexus@nexus-kit`). The skills are short, step-by-step
+procedures, so mid-size local models can follow them. Expect them to be slower than
+Claude.
 
 ## Repo layout
 
@@ -105,7 +127,7 @@ hooks/hooks.json                 the three hooks above
 scripts/                         session-start.sh, pre-compact.sh, session-log.py, init-workspace.sh
 skills/<command>/SKILL.md        one skill per /nexus:<command>
 workspace/                       skeleton that /nexus:onboard copies to ~/nexus
-dashboard/                       local web UI (see dashboard/README.md)
+dashboard/                       local web UI (see dashboard/README.md); vendor/ holds its bundled fonts and icons
 ```
 
 Test a local checkout without installing it: `claude --plugin-dir /path/to/nexus-kit`.

@@ -1,7 +1,7 @@
 {
   "name": "nexus",
   "displayName": "Nexus",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Persistent memory for Claude Code: a git-tracked ~/nexus folder of markdown about you and your projects, loaded at every session start and updated as you work (onboard, status, new, learn, checkpoint, journal, archive, local dashboard).",
   "author": {
     "name": "s3rverless",

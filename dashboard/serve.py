@@ -44,6 +44,13 @@ STATIC = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    # Fonts and icons are bundled so the page never contacts an outside server.
+    "/vendor/inter.css": ("vendor/inter.css", "text/css; charset=utf-8"),
+    "/vendor/phosphor.css": ("vendor/phosphor.css", "text/css; charset=utf-8"),
+    "/vendor/Phosphor.woff2": ("vendor/Phosphor.woff2", "font/woff2"),
+    "/vendor/inter-latin-400-normal.woff2": ("vendor/inter-latin-400-normal.woff2", "font/woff2"),
+    "/vendor/inter-latin-500-normal.woff2": ("vendor/inter-latin-500-normal.woff2", "font/woff2"),
+    "/vendor/inter-latin-600-normal.woff2": ("vendor/inter-latin-600-normal.woff2", "font/woff2"),
 }
 
 HEAD_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
@@ -869,24 +876,29 @@ def wiring_state():
         manifest = json.loads(read(plugin_root / ".claude-plugin" / "plugin.json") or "{}")
     except Exception:
         manifest = {}
-    installed = None
-    try:
-        reg = json.loads(read(CLAUDE_DIR / "plugins" / "installed_plugins.json") or "{}")
+    # The plugin may be installed in any Claude Code profile (~/.claude, or a local-model
+    # profile such as ~/.claude-local). Report every profile that has it.
+    profiles = []
+    env_dir = os.environ.get("CLAUDE_CONFIG_DIR")
+    if env_dir:
+        profiles.append(Path(env_dir).expanduser())
+    profiles += sorted(p for p in Path.home().glob(".claude*") if p.is_dir() and p not in profiles)
+    found = []
+    for prof in profiles:
+        try:
+            reg = json.loads(read(prof / "plugins" / "installed_plugins.json") or "{}")
+        except Exception:
+            continue
         for key, entries in (reg.get("plugins") or {}).items():
             if key.split("@")[0] == "nexus" and entries:
-                installed = (key, entries[0])
+                found.append("~/" + prof.name + " (" + entries[0].get("version", "?") + ")")
                 break
-    except Exception:
-        installed = None
-    if installed:
-        key, entry = installed
-        add("plugin · " + key,
-            "Installed (%s scope), version %s." % (entry.get("scope", "?"),
-                                                  manifest.get("version") or entry.get("version", "?")),
-            True)
+    if found:
+        add("plugin · nexus " + (manifest.get("version") or ""),
+            "Installed in " + ", ".join(found) + ".", True)
     else:
         add("plugin · nexus",
-            "Not found in Claude Code's installed plugins. Running from a local copy?",
+            "Not found in any Claude Code profile's installed plugins. Running from a local copy?",
             False, partial=bool(manifest))
 
     hooks = {}

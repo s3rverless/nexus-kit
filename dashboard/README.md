@@ -15,6 +15,7 @@ python3 dashboard/serve.py
 Then open <http://127.0.0.1:4680>. Stop it with ctrl-c.
 
 - Python 3 standard library only (works on the macOS system python, 3.9) — nothing to install.
+- No external requests: fonts (Inter, OFL) and icons (Phosphor, MIT) are bundled in `vendor/`.
 - Binds to `127.0.0.1` only, and refuses requests from other sites (Host, Origin and
   Content-Type checks), so a web page open in your browser can't read or write your workspace.
 - `NEXUS_ROOT=/path/to/workspace` points it at another workspace (default `~/nexus`);
@@ -55,6 +56,7 @@ is on disk.
 
 - `serve.py` — server, markdown parsers/writers, git commits, JSON API.
 - `index.html`, `app.js`, `style.css` — the UI (vanilla JS, no build step).
+- `vendor/` — bundled Inter font and Phosphor icon font, with their licenses.
 
 ## API
 
